@@ -1,0 +1,23 @@
+{
+  "manifest_version": 1,
+  "type": [
+    "activity"
+  ],
+  "name": "Bloc",
+  "icon": "icon.png",
+  "binary": "Bloc_1.0.0.uapp",
+  "appVersion": "1.0.0",
+  "minKernelVersion": "1.4.0",
+  "requiredHardware": [],
+  "description": "Bouldering logbook: log each attempt by grade, time your climbs and rests, and review your session pyramid and history.",
+  "id": "E31F26D5B008850C",
+  "supportsLaps": false,
+  "supportsDistance": false,
+  "supportsTrack": false,
+  "supportsHeartbeat": true,
+  "supportsElevation": false,
+  "supportsStep": false,
+  "supportsSpeed": "none",
+  "customMeasures": [],
+  "stravaExport": false
+}

@@ -1,0 +1,23 @@
+{
+  "manifest_version": 1,
+  "type": [
+    "activity"
+  ],
+  "name": "Padel",
+  "icon": "icon.png",
+  "binary": "Padel_1.0.0.uapp",
+  "appVersion": "1.0.0",
+  "minKernelVersion": "1.4.0",
+  "requiredHardware": [],
+  "description": "Padel match score on a top-down court: serving side, golden point or advantage, tie-break, heart-rate zone and end-of-match stats.",
+  "id": "A8F70B4D5D604986",
+  "supportsLaps": false,
+  "supportsDistance": false,
+  "supportsTrack": false,
+  "supportsHeartbeat": true,
+  "supportsElevation": false,
+  "supportsStep": false,
+  "supportsSpeed": "none",
+  "customMeasures": [],
+  "stravaExport": false
+}

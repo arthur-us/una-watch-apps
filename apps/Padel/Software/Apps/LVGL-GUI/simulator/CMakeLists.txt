@@ -47,7 +47,7 @@ target_compile_definitions(PadelSimulator PRIVATE
     ${UNA_SDK_DEFINES_SIMULATOR}
     ${UNA_SDK_DEFINES_GUI_LVGL}
     
-    APP_ID="1F3A4A151654E58F"
+    APP_ID="A8F70B4D5D604986"
     DEV_ID="UNA Simulator"
     BUILD_VERSION="1.0.0-sim"
 )

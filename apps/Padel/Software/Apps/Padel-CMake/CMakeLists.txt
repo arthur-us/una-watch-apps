@@ -4,8 +4,8 @@ set(APP_NAME "Padel")
 set(APP_USER_NAME "Padel")
 set(APP_TYPE "Activity")
 set(DEV_ID "Arthur")
-# Local ID: replace with the one issued by apps.unawatch.com before publishing.
-set(APP_ID "1F3A4A151654E58F")
+# Store ID issued by apps.unawatch.com. It must never change.
+set(APP_ID "A8F70B4D5D604986")
 set(RESOURCES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Resources")
 set(OUTPUT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Output")
 set(LIBS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../Libs")

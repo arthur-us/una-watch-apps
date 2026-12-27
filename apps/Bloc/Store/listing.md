@@ -1,0 +1,19 @@
+# Store listing: Bloc
+
+## "Add New" form
+- Name: Bloc
+- Short description: Bouldering logbook: log each attempt by grade, time your climbs and rests, and review your session pyramid and history.
+
+## Full description
+A bouldering logbook on your wrist.
+
+- Font or V grades
+- Attempt timer and heart rate by zone while you climb
+- Sent or failed in one press, retry or move to the next boulder
+- Free rest, or a 1, 2, 3 or 5 minute countdown with vibration
+- Session pyramid, effort page (calorie estimate) and attempt-by-attempt history
+- Heart rate and duration saved as an activity
+
+Grades and history are shown until you close the app; they are not stored in the activity file.
+
+Version 1.0.0 has been tested in the UNA simulator only, not yet on a physical watch. Feedback is welcome.
