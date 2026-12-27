@@ -1,0 +1,9 @@
+.DS_Store
+# local SDK clone and toolchain
+una-sdk/
+tools/
+# build outputs
+build/
+Output/
+sim-out/
+sim-fs/

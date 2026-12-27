@@ -1,0 +1,5 @@
+build/
+Output/
+sim-out/
+sim-fs/
+node_modules/
