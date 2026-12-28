@@ -19,6 +19,7 @@ int main()
     assert(m.state().event == GOLDEN_POINT);
     m.point(THEM);
     assert(m.state().games[THEM] == 1 && m.state().server == THEM && m.state().event == CHANGE_SIDES);
+    assert(m.state().lastWinner == THEM);
 
     // Advantage: needs two in a row, and returns to deuce.
     m.start(false, US);

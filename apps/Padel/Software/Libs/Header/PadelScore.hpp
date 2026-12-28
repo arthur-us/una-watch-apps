@@ -9,7 +9,7 @@ namespace Padel {
 enum Team : uint8_t { US = 0, THEM = 1 };
 
 // What the last point triggered, for full-screen alerts.
-enum Event : uint8_t { NONE = 0, GOLDEN_POINT = 1, CHANGE_SIDES = 2 };
+enum Event : uint8_t { NONE = 0, GOLDEN_POINT = 1, CHANGE_SIDES = 2, GAME_WON = 3 };
 
 struct State {
     uint8_t points[2]   = {0, 0};   // raw points in the game or tie-break
@@ -21,6 +21,7 @@ struct State {
     uint8_t tieBreak    = 0;
     uint8_t over        = 0;
     uint8_t event       = NONE;
+    uint8_t lastWinner  = US;       // team that won the last game
 
     // Match statistics: part of the state, so undo takes them back too.
     uint16_t won[2]      = {0, 0};   // points
@@ -135,6 +136,7 @@ private:
         mState.points[0] = mState.points[1] = 0;
         ++mState.games[team];
         ++mState.totalGames[team];
+        mState.lastWinner = team;
         // After a tie-break the team that received first serves.
         mState.server = flip(wasTieBreak ? mState.tbFirst : mState.server);
 
@@ -157,9 +159,7 @@ private:
             mState.tieBreak = 1;
             mState.tbFirst  = mState.server;
         }
-        if (odd) {
-            mState.event = CHANGE_SIDES;
-        }
+        mState.event = odd ? CHANGE_SIDES : GAME_WON;
     }
 
     State   mState{};

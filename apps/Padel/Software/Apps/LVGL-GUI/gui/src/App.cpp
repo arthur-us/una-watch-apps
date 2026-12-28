@@ -1,5 +1,6 @@
 #include "gui/App.hpp"
 
+#include <cmath>
 #include <cstdio>
 
 #include "SDK/GUI/Button.hpp"
@@ -11,6 +12,11 @@ LV_FONT_DECLARE(poppins_14)
 LV_FONT_DECLARE(poppins_20)
 LV_FONT_DECLARE(poppins_30)
 LV_FONT_DECLARE(poppins_50)
+// Montserrat Black Italic (SIL OFL).
+LV_FONT_DECLARE(mont_title)
+LV_FONT_DECLARE(mont_score)
+LV_FONT_DECLARE(mont_head)
+LV_FONT_DECLARE(mont_tag)
 
 using CustomMessage::Action;
 using CustomMessage::Phase;
@@ -73,6 +79,24 @@ void hint(lv_obj_t* parent, int angle, uint32_t color)
     lv_obj_set_style_arc_opa(a, LV_OPA_COVER, LV_PART_MAIN);
 }
 constexpr int R1_AT = 330, R2_AT = 30, L2_AT = 150, L1_AT = 210;
+constexpr uint32_t FRAME_MS = 80;
+constexpr uint8_t  ALERT_FRAMES = 30;   // about 2.4 s
+
+// Padel ball: a disc and its two seams.
+void ball(lv_obj_t* p, int cx, int cy, int r, uint32_t color, uint32_t seam)
+{
+    dot(p, cx, cy, r, color);
+    for (int side = 0; side < 2; ++side) {
+        lv_obj_t* a = lv_arc_create(p);
+        lv_obj_remove_style_all(a);
+        lv_obj_set_size(a, 2 * r, 2 * r);
+        lv_obj_set_pos(a, cx - r + (side ? 1 : -1) * (r * 3 / 2), cy - r);
+        lv_arc_set_bg_angles(a, side ? 138 : 318, side ? 222 : 42);
+        lv_obj_set_style_arc_width(a, r > 12 ? r / 6 : 2, LV_PART_MAIN);
+        lv_obj_set_style_arc_color(a, lv_color_hex(seam), LV_PART_MAIN);
+        lv_obj_set_style_arc_opa(a, LV_OPA_COVER, LV_PART_MAIN);
+    }
+}
 
 void number(lv_obj_t* p, int cx, int cy, unsigned v, const lv_font_t* f, uint32_t c)
 {
@@ -119,20 +143,23 @@ bool PadelApp::customMessageHandler(SDK::MessageBase* msg)
         closeOverlay();
     } else if (mView.eventSeq != mSeenSeq && mView.score.event != Padel::NONE) {
         closeOverlay();
-        mOverlay = mView.score.event == Padel::GOLDEN_POINT ? Overlay::GOLDEN : Overlay::SIDES;
-        mTimer   = lv_timer_create(&PadelApp::alertDoneCb, 2500, this);
-        lv_timer_set_repeat_count(mTimer, 1);
+        mOverlay = mView.score.event == Padel::GOLDEN_POINT   ? Overlay::GOLDEN
+                 : mView.score.event == Padel::CHANGE_SIDES ? Overlay::SIDES
+                                                            : Overlay::GAME;
+        mFrame = 0;
+        mTimer = lv_timer_create(&PadelApp::frameCb, FRAME_MS, this);
     }
     mSeenSeq = mView.eventSeq;
     render();
     return true;
 }
 
-void PadelApp::alertDoneCb(lv_timer_t* t)
+void PadelApp::frameCb(lv_timer_t* t)
 {
-    auto* self   = static_cast<PadelApp*>(lv_timer_get_user_data(t));
-    self->mTimer = nullptr;            // LVGL deletes a one-shot timer itself
-    self->mOverlay = Overlay::NONE;
+    auto* self = static_cast<PadelApp*>(lv_timer_get_user_data(t));
+    if (++self->mFrame >= ALERT_FRAMES) {
+        self->closeOverlay();
+    }
     self->render();
 }
 
@@ -167,7 +194,7 @@ void PadelApp::onKey(uint8_t key)
     if (key != Btn::L1 && key != Btn::L2 && key != Btn::R1 && key != Btn::R2) {
         return;                        // clicks only
     }
-    if (mOverlay == Overlay::GOLDEN || mOverlay == Overlay::SIDES) {
+    if (mOverlay == Overlay::GOLDEN || mOverlay == Overlay::SIDES || mOverlay == Overlay::GAME) {
         closeOverlay();                // any button dismisses an alert...
         if (key == Btn::L1) { send(Action::POINT_THEM); }   // ...and a point still counts
         if (key == Btn::L2) { send(Action::POINT_US); }
@@ -219,8 +246,10 @@ void PadelApp::onKey(uint8_t key)
 void PadelApp::render()
 {
     lv_obj_clean(mRoot);
+    mTriCount = 0;
     if (mOverlay == Overlay::GOLDEN)        { drawGolden(); }
     else if (mOverlay == Overlay::SIDES)    { drawSides(); }
+    else if (mOverlay == Overlay::GAME)     { drawGame(); }
     else if (mOverlay == Overlay::MENU)     { drawMenu(); }
     else if (mView.phase == Phase::SETUP)   { drawSetup(); }
     else if (mView.phase == Phase::PLAYING) { drawCourt(); }
@@ -240,7 +269,7 @@ void PadelApp::drawSetup()
 {
     const Palette pal = paletteOf(mView.court);
     lv_obj_set_style_bg_color(mRoot, lv_color_hex(pal.bg), 0);
-    text(mRoot, 120, 36, "PADEL", &poppins_30, pal.ink);
+    text(mRoot, 120, 36, "PADEL", &mont_title, pal.ink);
 
     static const char* const courts[] = {"Blue", "Black", "White"};
     static const char* const names[]  = {"", "COURT", "DEUCE", "FIRST SERVE"};
@@ -277,33 +306,33 @@ void PadelApp::drawCourt()
     // which is the left of the screen.
     const bool weServe = s.server == Padel::US;
     const bool right   = s.serveFromRight();
-    const int  serverX = (weServe == right) ? 157 : 83;
+    const int  serverX = (weServe == right) ? 154 : 86;
     const int  serverY = weServe ? 154 : 86;
-    const int  targetX = (weServe == right) ? 48 : 120;
+    const int  targetX = (weServe == right) ? 52 : 120;
     const bool golden  = s.isGoldenPoint(mView.goldenRule != 0);
 
-    box(mRoot, golden ? 48 : targetX, weServe ? 62 : 123, golden ? 144 : 72, 55, pal.us);
-    box(mRoot, 46, 60, 148, 3, pal.ink);
-    box(mRoot, 46, 177, 148, 3, pal.ink);
-    box(mRoot, 46, 62, 3, 116, pal.ink);
-    box(mRoot, 191, 62, 3, 116, pal.ink);
+    box(mRoot, golden ? 52 : targetX, weServe ? 62 : 123, golden ? 136 : 68, 55, pal.us);
+    box(mRoot, 50, 60, 140, 3, pal.ink);
+    box(mRoot, 50, 177, 140, 3, pal.ink);
+    box(mRoot, 50, 62, 3, 116, pal.ink);
+    box(mRoot, 187, 62, 3, 116, pal.ink);
     box(mRoot, 119, 62, 2, 116, pal.ink);
-    box(mRoot, 0, 117, 240, 6, pal.ink);
+    box(mRoot, 45, 117, 150, 6, pal.ink);
 
     dot(mRoot, serverX, serverY, 13, weServe ? pal.us : pal.ink);
     dot(mRoot, serverX, serverY, 5, pal.serverDot);
 
-    text(mRoot, 120, 33, pointText(s, Padel::THEM), &poppins_50, pal.ink);
-    text(mRoot, 120, 209, pointText(s, Padel::US), &poppins_50, pal.us);
+    text(mRoot, 120, 33, pointText(s, Padel::THEM), &mont_score, pal.ink);
+    text(mRoot, 120, 209, pointText(s, Padel::US), &mont_score, pal.us);
 
-    text(mRoot, 215, 86, "GAME", &poppins_14, pal.ink);
-    number(mRoot, 215, 103, s.games[Padel::THEM], &poppins_30, pal.ink);
-    number(mRoot, 215, 142, s.games[Padel::US], &poppins_30, pal.us);
-    text(mRoot, 24, 86, "SET", &poppins_14, pal.ink);
-    number(mRoot, 24, 103, s.sets[Padel::THEM], &poppins_30, pal.ink);
-    number(mRoot, 24, 142, s.sets[Padel::US], &poppins_30, pal.us);
+    chip(208, 87, "GAME", pal.ink, pal.bg);
+    number(mRoot, 209, 108, s.games[Padel::THEM], &mont_head, pal.ink);
+    number(mRoot, 209, 145, s.games[Padel::US], &mont_head, pal.us);
+    chip(32, 87, "SET", pal.ink, pal.bg);
+    number(mRoot, 32, 108, s.sets[Padel::THEM], &mont_head, pal.ink);
+    number(mRoot, 32, 145, s.sets[Padel::US], &mont_head, pal.us);
     if (s.tieBreak) {
-        text(mRoot, 120, 167, "TIE-BREAK", &poppins_14, pal.ink);
+        chip(120, 166, "TIE-BREAK", pal.us, pal.bg);
     }
 
     // Heart rate on the net: the whole pill takes the colour of the zone.
@@ -324,31 +353,133 @@ void PadelApp::drawCourt()
     hint(mRoot, R2_AT, mark);                                 // undo
 }
 
+void PadelApp::triangleCb(lv_event_t* e)
+{
+    const auto* t = static_cast<const Triangle*>(lv_event_get_user_data(e));
+    lv_draw_triangle_dsc_t dsc;
+    lv_draw_triangle_dsc_init(&dsc);
+    dsc.color = lv_color_hex(t->color);
+    dsc.opa   = LV_OPA_COVER;
+    for (int i = 0; i < 3; ++i) {
+        dsc.p[i].x = t->x[i];
+        dsc.p[i].y = t->y[i];
+    }
+    lv_draw_triangle(lv_event_get_layer(e), &dsc);
+}
+
+void PadelApp::triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color)
+{
+    if (mTriCount >= kTriangles) {
+        return;
+    }
+    Triangle& t = mTri[mTriCount++];
+    t = {{static_cast<int16_t>(x0), static_cast<int16_t>(x1), static_cast<int16_t>(x2)},
+         {static_cast<int16_t>(y0), static_cast<int16_t>(y1), static_cast<int16_t>(y2)}, color};
+    lv_obj_t* o = lv_obj_create(mRoot);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_size(o, 240, 240);
+    lv_obj_add_event_cb(o, &PadelApp::triangleCb, LV_EVENT_DRAW_MAIN, &t);
+}
+
+// Slanted label: a filled parallelogram with the text on it.
+void PadelApp::chip(int cx, int cy, const char* str, uint32_t fill, uint32_t ink)
+{
+    lv_point_t size;
+    lv_text_get_size(&size, str, &mont_tag, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    // A rectangle with a slanted end on each side: no diagonal seam inside.
+    const int half = size.x / 2 + 3, h = 8, lean = 3;
+    box(mRoot, cx - half + lean, cy - h, 2 * (half - lean), 2 * h, fill);
+    triangle(cx - half + lean, cy - h, cx - half + lean, cy + h, cx - half - lean, cy + h, fill);
+    triangle(cx + half - lean, cy - h, cx + half + lean, cy - h, cx + half - lean, cy + h, fill);
+    text(mRoot, cx, cy, str, &mont_tag, ink);
+}
+
+// Slanted speed lines running left to right.
+void PadelApp::stripes(uint32_t color)
+{
+    for (int i = 0; i < 6; ++i) {
+        const int x = (i * 53 + mFrame * 14) % 320 - 60;
+        const int y = 22 + i * 37;
+        box(mRoot, x + 8, y, 40, 7, color);
+        triangle(x + 8, y, x + 8, y + 7, x, y + 7, color);
+        triangle(x + 48, y, x + 56, y, x + 48, y + 7, color);
+    }
+}
+
+// The ball drops, bounces once and settles.
+int PadelApp::bounce(int rest) const
+{
+    if (mFrame < 6) {
+        return rest - 70 + mFrame * mFrame * 2;
+    }
+    if (mFrame < 14) {
+        const int t = mFrame - 10;
+        return rest - 16 + t * t;
+    }
+    return rest;
+}
+
+// 130 degrees of arc with its head; turns clockwise as [from] decreases.
+void PadelApp::swirl(int from, uint32_t color)
+{
+    const int start = (from + 720) % 360;          // degrees, counter-clockwise
+    lv_obj_t* a = lv_arc_create(mRoot);
+    lv_obj_remove_style_all(a);
+    lv_obj_set_size(a, 219, 219);
+    lv_obj_center(a);
+    lv_arc_set_bg_angles(a, (360 - (start + 130) % 360) % 360, (360 - start) % 360);
+    lv_obj_set_style_arc_width(a, 10, LV_PART_MAIN);
+    lv_obj_set_style_arc_color(a, lv_color_hex(color), LV_PART_MAIN);
+    lv_obj_set_style_arc_opa(a, LV_OPA_COVER, LV_PART_MAIN);
+
+    constexpr float kRad = 3.14159265f / 180.0f;
+    constexpr int   r    = 105, wide = 11;
+    const float c = std::cos(start * kRad), s = std::sin(start * kRad);
+    const float ct = std::cos((start - 20) * kRad), st = std::sin((start - 20) * kRad);
+    triangle(120 + static_cast<int>((r - wide) * c), 120 - static_cast<int>((r - wide) * s),
+             120 + static_cast<int>((r + wide) * c), 120 - static_cast<int>((r + wide) * s),
+             120 + static_cast<int>(r * ct), 120 - static_cast<int>(r * st), color);
+}
+
 void PadelApp::drawGolden()
 {
     lv_obj_set_style_bg_color(mRoot, lv_color_hex(YELLOW), 0);
-    text(mRoot, 120, 46, "40 - 40", &poppins_30, BLACK);
-    dot(mRoot, 120, 108, 32, BLACK);
-    dot(mRoot, 120, 108, 12, YELLOW);
-    text(mRoot, 120, 167, "GOLDEN", &poppins_30, BLACK);
-    text(mRoot, 120, 199, "POINT", &poppins_30, BLACK);
+    stripes(0xFFAA00);
+    text(mRoot, 120, 42, "40 - 40", &mont_title, BLACK);
+    ball(mRoot, 120, bounce(106), 30, BLACK, YELLOW);
+    text(mRoot, 120, 165, "GOLDEN", &mont_title, BLACK);
+    text(mRoot, 120, 198, "POINT", &mont_title, BLACK);
+}
+
+void PadelApp::drawGame()
+{
+    const Padel::State& s      = mView.score;
+    const bool          mine   = s.lastWinner == Padel::US;
+    const uint32_t      accent = mine ? YELLOW : WHITE;
+    lv_obj_set_style_bg_color(mRoot, lv_color_hex(BLACK), 0);
+    stripes(mine ? 0x555500 : DARK);
+    ball(mRoot, 120, bounce(62), 22, accent, BLACK);
+    const int slide = mFrame < 6 ? (6 - mFrame) * 30 : 0;   // word slides in
+    text(mRoot, 120 - slide, 116, "GAME!", &mont_title, accent);
+    chip(120, 154, mine ? "US" : "THEM", accent, BLACK);
+    char b[16];
+    snprintf(b, sizeof(b), "%u - %u", static_cast<unsigned>(s.games[Padel::US]),
+             static_cast<unsigned>(s.games[Padel::THEM]));
+    text(mRoot, 120, 196, b, &mont_title, WHITE);
 }
 
 void PadelApp::drawSides()
 {
     lv_obj_set_style_bg_color(mRoot, lv_color_hex(BLACK), 0);
-    text(mRoot, 120, 60, "CHANGE", &poppins_30, CYAN);
-    text(mRoot, 120, 93, "SIDES", &poppins_30, CYAN);
-    for (int i = 0; i < 14; ++i) {                 // arrows built from bars
-        box(mRoot, 85 - i, 120 + i, 2 * i + 2, 1, WHITE);
-        box(mRoot, 155 - i, 176 - i, 2 * i + 2, 1, YELLOW);
-    }
-    box(mRoot, 78, 134, 16, 42, WHITE);
-    box(mRoot, 148, 121, 16, 42, YELLOW);
+    const int turn = mFrame < 18 ? mFrame * 10 : 180;     // half a turn, like the players
+    swirl(20 - turn, WHITE);
+    swirl(200 - turn, YELLOW);
+    text(mRoot, 120, 82, "CHANGE", &mont_title, WHITE);
+    text(mRoot, 120, 117, "SIDES", &mont_title, YELLOW);
     char b[16];
     snprintf(b, sizeof(b), "%u - %u", static_cast<unsigned>(mView.score.games[Padel::US]),
              static_cast<unsigned>(mView.score.games[Padel::THEM]));
-    text(mRoot, 120, 204, b, &poppins_20, WHITE);
+    chip(120, 162, b, WHITE, BLACK);
 }
 
 void PadelApp::drawMenu()
@@ -375,7 +506,7 @@ void PadelApp::drawSummary()
     lv_obj_set_style_bg_color(mRoot, lv_color_hex(WHITE), 0);
     const char* title = !s.over ? "MATCH"
                       : s.sets[Padel::US] > s.sets[Padel::THEM] ? "VICTORY" : "DEFEAT";
-    text(mRoot, 120, 34, title, &poppins_20, BLACK);
+    text(mRoot, 120, 34, title, &mont_head, BLACK);
 
     // Finished sets, then the one still in play if the match was cut short.
     const int done = s.setsPlayed();
@@ -386,7 +517,7 @@ void PadelApp::drawSummary()
         const int them  = i < done ? s.history[i][Padel::THEM] : s.games[Padel::THEM];
         const bool won  = us > them;
         box(mRoot, cx - 24, 52, 48, 74, won ? BLACK : DARK, 6);
-        number(mRoot, cx, 74, us, &poppins_30, won ? YELLOW : WHITE);
+        number(mRoot, cx, 74, us, &mont_head, won ? YELLOW : WHITE);
         number(mRoot, cx, 107, them, &poppins_20, WHITE);
     }
 
