@@ -17,7 +17,10 @@ A bouldering logbook on your wrist.
 
 Grades and history are shown until you close the app; they are not stored in the activity file.
 
-Version 1.1.0 has been tested in the UNA simulator only, not yet on a physical watch. Feedback is welcome.
+Version 1.1.1 has been tested in the UNA simulator only, not yet on a physical watch. Feedback is welcome.
 
 ## What's new in 1.1.0
 New sporty look with italic numbers and labels. A stick climber tops out when you send and drops on the pad when you fall, GO! flashes when your rest is over, and the session pyramid builds up block by block.
+
+## What's new in 1.1.1
+New icon: a climber on the wall.

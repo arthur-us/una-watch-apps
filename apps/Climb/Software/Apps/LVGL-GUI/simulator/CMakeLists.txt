@@ -49,7 +49,7 @@ target_compile_definitions(ClimbSimulator PRIVATE
     
     APP_ID="1394924C4B5886D5"
     DEV_ID="UNA Simulator"
-    BUILD_VERSION="1.1.0-sim"
+    BUILD_VERSION="1.1.1-sim"
 )
 
 find_package(Threads REQUIRED)
