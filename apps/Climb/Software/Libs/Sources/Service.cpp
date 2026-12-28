@@ -7,7 +7,7 @@
 #include "SDK/SensorLayer/SensorDataBatch.hpp"
 #include "SDK/SensorLayer/DataParsers/SensorDataParserHeartRate.hpp"
 
-#define LOG_MODULE_PRX      "Bloc"
+#define LOG_MODULE_PRX      "Climb"
 #define LOG_MODULE_LEVEL    LOG_LEVEL_INFO
 #include "SDK/UnaLogger/Logger.h"
 

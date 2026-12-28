@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.21)
 
-set(APP_NAME "Bloc")
-set(APP_USER_NAME "Bloc")
+set(APP_NAME "Climb")
+set(APP_USER_NAME "Climb")
 set(APP_TYPE "Activity")
 set(DEV_ID "Arthur")
-# Local ID: replace with the one issued by apps.unawatch.com before publishing.
-set(APP_ID "E31F26D5B008850C")
+# Store ID issued by apps.unawatch.com. It must never change.
+set(APP_ID "1394924C4B5886D5")
 set(RESOURCES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Resources")
 set(OUTPUT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Output")
 set(LIBS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../Libs")

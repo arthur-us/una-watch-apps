@@ -73,7 +73,7 @@ int main(int, char**)
 
     // The display, ticks and buttons the kernel would supply to the GUI.
     SDK::Simulator::LvglHost::Options options;
-    options.title = "Bloc";
+    options.title = "Climb";
     options.scale = 2;
     SDK::Simulator::LvglHost host(appComm, serviceKernel.getKernel(), options);
     if (!host.init()) {

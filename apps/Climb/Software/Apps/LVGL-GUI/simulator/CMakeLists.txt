@@ -4,7 +4,7 @@ if("$ENV{UNA_SDK}" STREQUAL "")
     message(FATAL_ERROR "UNA_SDK environment variable is not set. Point it at the SDK root.")
 endif()
 
-project(BlocSimulator C CXX)
+project(ClimbSimulator C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,7 +24,7 @@ foreach(cfg Debug Release RelWithDebInfo MinSizeRel)
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${CFG} "${SIM_BIN_DIR}")
 endforeach()
 
-add_executable(BlocSimulator
+add_executable(ClimbSimulator
     main.cpp
     ${GUI_APP_SOURCES}
     ${LIBS_SOURCES}
@@ -33,7 +33,7 @@ add_executable(BlocSimulator
     ${UNA_SDK_SOURCES_SIMULATOR_LVGL}
 )
 
-target_include_directories(BlocSimulator PRIVATE
+target_include_directories(ClimbSimulator PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}          # ConfigurationSimulator.hpp
     ${GUI_APP_INCLUDE_DIRS}
     ${LIBS_INCLUDE_DIRS}
@@ -43,21 +43,21 @@ target_include_directories(BlocSimulator PRIVATE
 
 # The identity the service writes into settings and FIT files. The values
 # stand in for what the .uapp build derives from CMakeLists.txt and git.
-target_compile_definitions(BlocSimulator PRIVATE
+target_compile_definitions(ClimbSimulator PRIVATE
     ${UNA_SDK_DEFINES_SIMULATOR}
     ${UNA_SDK_DEFINES_GUI_LVGL}
     
-    APP_ID="E31F26D5B008850C"
+    APP_ID="1394924C4B5886D5"
     DEV_ID="UNA Simulator"
     BUILD_VERSION="1.0.0-sim"
 )
 
 find_package(Threads REQUIRED)
-target_link_libraries(BlocSimulator PRIVATE Threads::Threads)
-una_simulator_link_sdl2(BlocSimulator)
+target_link_libraries(ClimbSimulator PRIVATE Threads::Threads)
+una_simulator_link_sdl2(ClimbSimulator)
 
 if(MSVC)
-    target_compile_options(BlocSimulator PRIVATE /W3 /MP)
+    target_compile_options(ClimbSimulator PRIVATE /W3 /MP)
 else()
-    target_compile_options(BlocSimulator PRIVATE -Wall -Wextra -Wno-unused-parameter)
+    target_compile_options(ClimbSimulator PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()

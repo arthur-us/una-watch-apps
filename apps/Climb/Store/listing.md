@@ -1,7 +1,7 @@
-# Store listing: Bloc
+# Store listing: Climb
 
 ## "Add New" form
-- Name: Bloc
+- Name: Climb
 - Short description: Bouldering logbook: log each attempt by grade, time your climbs and rests, and review your session pyramid and history.
 
 ## Full description

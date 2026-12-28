@@ -245,7 +245,7 @@ void BlocApp::render()
 void BlocApp::drawSetup()
 {
     lv_obj_set_style_bg_color(mRoot, lv_color_hex(BLACK), 0);
-    text(mRoot, 120, 40, "BLOC", &poppins_30, WHITE);
+    text(mRoot, 120, 40, "CLIMB", &poppins_30, WHITE);
     char rest[8];
     mmss(rest, sizeof(rest), mView.restTotal);
     if (!mView.restTotal) {
