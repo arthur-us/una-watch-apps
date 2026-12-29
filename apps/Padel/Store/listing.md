@@ -19,7 +19,7 @@ Keep your padel score without stopping the game.
 
 Buttons during a match: top left = their point, bottom left = your point, top right = menu, bottom right = undo.
 
-Version 1.1.0 has been tested in the UNA simulator only, not yet on a physical watch. Feedback is welcome.
+Version 1.2.0 has been tested in the UNA simulator only, not yet on a physical watch. Feedback is welcome.
 
-## What's new in 1.1.0
-New sporty look: italic scores and labels, animated golden point and change-sides screens, and a new game-won alert.
+## What's new in 1.2.0
+Pick who serves first with an animated court at the start of each match, and a new Star Point rule at deuce.

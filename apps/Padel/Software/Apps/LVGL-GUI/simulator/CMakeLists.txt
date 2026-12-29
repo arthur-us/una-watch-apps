@@ -49,7 +49,7 @@ target_compile_definitions(PadelSimulator PRIVATE
     
     APP_ID="A8F70B4D5D604986"
     DEV_ID="UNA Simulator"
-    BUILD_VERSION="1.1.0-sim"
+    BUILD_VERSION="1.2.0-sim"
 )
 
 find_package(Threads REQUIRED)
