@@ -8,6 +8,10 @@ namespace Padel {
 
 enum Team : uint8_t { US = 0, THEM = 1 };
 
+// What happens at deuce. The values are the ones saved in the settings file.
+// Star Point (FIP 2026): at most two advantages, then one deciding point.
+enum Rule : uint8_t { ADVANTAGE = 0, GOLDEN = 1, STAR = 2 };
+
 // What the last point triggered, for full-screen alerts.
 enum Event : uint8_t { NONE = 0, GOLDEN_POINT = 1, CHANGE_SIDES = 2, GAME_WON = 3 };
 
@@ -21,6 +25,7 @@ struct State {
     uint8_t tieBreak    = 0;
     uint8_t over        = 0;
     uint8_t event       = NONE;
+    uint8_t advLost     = 0;        // advantages lost in this game
     uint8_t lastWinner  = US;       // team that won the last game
 
     // Match statistics: part of the state, so undo takes them back too.
@@ -34,9 +39,11 @@ struct State {
     uint8_t setsPlayed() const { return static_cast<uint8_t>(sets[0] + sets[1]); }
     // Serve from the right after an even number of points, from the left after odd.
     bool serveFromRight() const { return ((points[0] + points[1]) % 2) == 0; }
-    bool isGoldenPoint(bool golden) const
+    // True when the next point decides the game.
+    bool isGoldenPoint(uint8_t rule) const
     {
-        return golden && !tieBreak && points[0] == 3 && points[1] == 3;
+        return !tieBreak && points[0] == 3 && points[1] == 3
+            && (rule == GOLDEN || (rule == STAR && advLost >= 2));
     }
 };
 
@@ -44,17 +51,17 @@ class Match {
 public:
     static constexpr uint8_t kUndoDepth = 64;
 
-    void start(bool goldenPoint, Team firstServer)
+    void start(Rule rule, Team firstServer)
     {
         mState        = State{};
         mState.server = firstServer;
-        mGolden       = goldenPoint;
+        mRule         = rule;
         mCount        = 0;
         mHead         = 0;
     }
 
     const State& state() const { return mState; }
-    bool goldenRule() const { return mGolden; }
+    Rule rule() const { return mRule; }
 
     void point(Team team)
     {
@@ -63,6 +70,7 @@ public:
         }
         push();
         mState.event = NONE;
+        const bool deciding = mState.isGoldenPoint(mRule);
         const Team other = team == US ? THEM : US;
         uint8_t& mine    = mState.points[team];
         uint8_t& theirs  = mState.points[other];
@@ -91,7 +99,7 @@ public:
             return;
         }
 
-        const bool won = mine >= 4 && (mine - theirs >= 2 || mGolden);
+        const bool won = mine >= 4 && (mine - theirs >= 2 || deciding);
         if (won) {
             winGame(team);
             return;
@@ -99,8 +107,9 @@ public:
         // Advantage lost: back to deuce, keeps the counters bounded.
         if (mine == 4 && theirs == 4) {
             mine = theirs = 3;
+            if (mState.advLost < 255) { ++mState.advLost; }
         }
-        if (mState.isGoldenPoint(mGolden)) {
+        if (mState.isGoldenPoint(mRule)) {
             mState.event = GOLDEN_POINT;
         }
     }
@@ -134,6 +143,7 @@ private:
         const Team other        = team == US ? THEM : US;
         const bool wasTieBreak  = mState.tieBreak != 0;
         mState.points[0] = mState.points[1] = 0;
+        mState.advLost = 0;
         ++mState.games[team];
         ++mState.totalGames[team];
         mState.lastWinner = team;
@@ -166,7 +176,7 @@ private:
     State   mUndo[kUndoDepth]{};
     uint8_t mHead   = 0;
     uint8_t mCount  = 0;
-    bool    mGolden = true;
+    Rule    mRule   = GOLDEN;
 };
 
 }  // namespace Padel

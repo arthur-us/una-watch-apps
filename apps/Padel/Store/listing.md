@@ -8,7 +8,8 @@
 Keep your padel score without stopping the game.
 
 - Top-down court: see who serves, from which side, and where the ball must land
-- Golden point or advantage, tie-break, best of 3 sets, change-sides alerts
+- At deuce: golden point, advantage or Star Point (two advantages, then one deciding point)
+- Pick who serves first on the court, tie-break, best of 3 sets, change-sides alerts
 - Heart rate in the middle of the net, coloured by zone
 - Undo the last point with one press
 - Animated full-screen alerts: golden point, game won, change sides

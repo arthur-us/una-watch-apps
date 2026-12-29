@@ -81,6 +81,7 @@ void hint(lv_obj_t* parent, int angle, uint32_t color)
 constexpr int R1_AT = 330, R2_AT = 30, L2_AT = 150, L1_AT = 210;
 constexpr uint32_t FRAME_MS = 80;
 constexpr uint8_t  ALERT_FRAMES = 30;   // about 2.4 s
+constexpr uint8_t  LANDING_FRAMES = 12; // "who serves?": ball landing
 
 // Padel ball: a disc and its two seams.
 void ball(lv_obj_t* p, int cx, int cy, int r, uint32_t color, uint32_t seam)
@@ -139,7 +140,9 @@ bool PadelApp::customMessageHandler(SDK::MessageBase* msg)
     }
     mView = static_cast<CustomMessage::StateMsg*>(msg)->view;
 
-    if (mView.phase != Phase::PLAYING) {
+    if (mOverlay == Overlay::SERVE && mView.phase == Phase::SETUP) {
+        // "Who serves?" lives in the GUI only: state updates leave it on screen.
+    } else if (mView.phase != Phase::PLAYING) {
         closeOverlay();
     } else if (mView.eventSeq != mSeenSeq && mView.score.event != Padel::NONE) {
         closeOverlay();
@@ -157,10 +160,27 @@ bool PadelApp::customMessageHandler(SDK::MessageBase* msg)
 void PadelApp::frameCb(lv_timer_t* t)
 {
     auto* self = static_cast<PadelApp*>(lv_timer_get_user_data(t));
-    if (++self->mFrame >= ALERT_FRAMES) {
+    ++self->mFrame;
+    if (self->mOverlay == Overlay::SERVE) {
+        // The match starts once the ball has landed.
+        if (self->mServeChoice >= 0 && self->mFrame >= LANDING_FRAMES) {
+            self->mView.firstServer = static_cast<uint8_t>(self->mServeChoice);
+            self->closeOverlay();
+            self->send(Action::START);
+        }
+    } else if (self->mFrame >= ALERT_FRAMES) {
         self->closeOverlay();
     }
     self->render();
+}
+
+void PadelApp::openServe()
+{
+    closeOverlay();
+    mOverlay     = Overlay::SERVE;
+    mServeChoice = -1;
+    mFrame       = 0;
+    mTimer       = lv_timer_create(&PadelApp::frameCb, FRAME_MS, this);
 }
 
 void PadelApp::closeOverlay()
@@ -198,6 +218,14 @@ void PadelApp::onKey(uint8_t key)
         closeOverlay();                // any button dismisses an alert...
         if (key == Btn::L1) { send(Action::POINT_THEM); }   // ...and a point still counts
         if (key == Btn::L2) { send(Action::POINT_US); }
+    } else if (mOverlay == Overlay::SERVE) {
+        // Left picks the server, top for them and bottom for us. The first pick counts.
+        if (mServeChoice < 0 && (key == Btn::L1 || key == Btn::L2)) {
+            mServeChoice = key == Btn::L1 ? Padel::THEM : Padel::US;
+            mFrame       = 0;
+        } else if (key == Btn::R2) {
+            closeOverlay();
+        }
     } else if (mOverlay == Overlay::MENU) {
         if (key == Btn::L1 || key == Btn::L2) {
             mMenuRow = static_cast<uint8_t>((mMenuRow + (key == Btn::L1 ? 2 : 1)) % 3);
@@ -210,18 +238,17 @@ void PadelApp::onKey(uint8_t key)
         }
     } else if (mView.phase == Phase::SETUP) {
         // L1 / L2 move, R1 starts or changes the selected setting.
-        if (key == Btn::L1) { mSetupRow = static_cast<uint8_t>((mSetupRow + 3) % 4); }
-        if (key == Btn::L2) { mSetupRow = static_cast<uint8_t>((mSetupRow + 1) % 4); }
+        if (key == Btn::L1) { mSetupRow = static_cast<uint8_t>((mSetupRow + 2) % 3); }
+        if (key == Btn::L2) { mSetupRow = static_cast<uint8_t>((mSetupRow + 1) % 3); }
         if (key == Btn::R2) { exit(); return; }
         if (key == Btn::R1) {
             if (mSetupRow == 0) {
-                send(Action::START);
+                openServe();
             } else {
                 if (mSetupRow == 1) {
                     mView.court = static_cast<CustomMessage::Court>((static_cast<int>(mView.court) + 1) % 3);
                 }
-                if (mSetupRow == 2) { mView.goldenRule ^= 1; }
-                if (mSetupRow == 3) { mView.firstServer ^= 1; }
+                if (mSetupRow == 2) { mView.goldenRule = static_cast<uint8_t>((mView.goldenRule + 1) % 3); }
                 send(Action::SETTINGS);
             }
         }
@@ -251,6 +278,7 @@ void PadelApp::render()
     else if (mOverlay == Overlay::SIDES)    { drawSides(); }
     else if (mOverlay == Overlay::GAME)     { drawGame(); }
     else if (mOverlay == Overlay::MENU)     { drawMenu(); }
+    else if (mOverlay == Overlay::SERVE)    { drawServe(); }
     else if (mView.phase == Phase::SETUP)   { drawSetup(); }
     else if (mView.phase == Phase::PLAYING) { drawCourt(); }
     else {
@@ -272,12 +300,12 @@ void PadelApp::drawSetup()
     text(mRoot, 120, 36, "PADEL", &mont_title, pal.ink);
 
     static const char* const courts[] = {"Blue", "Black", "White"};
-    static const char* const names[]  = {"", "COURT", "DEUCE", "FIRST SERVE"};
+    static const char* const names[]  = {"", "COURT", "DEUCE"};
+    static const char* const rules[]  = {"Advantage", "Golden point", "Star Point"};
     const char* const values[] = {"START", courts[static_cast<int>(mView.court)],
-                                  mView.goldenRule ? "Golden point" : "Advantage",
-                                  mView.firstServer ? "Them" : "Us"};
-    for (int i = 0; i < 4; ++i) {
-        const int  y        = 76 + i * 42;
+                                  rules[mView.goldenRule <= Padel::STAR ? mView.goldenRule : Padel::GOLDEN]};
+    for (int i = 0; i < 3; ++i) {
+        const int  y        = 84 + i * 48;
         const bool selected = i == mSetupRow;
         if (selected) {
             box(mRoot, 32, y - 19, 176, 38, pal.us, 19);
@@ -309,7 +337,7 @@ void PadelApp::drawCourt()
     const int  serverX = (weServe == right) ? 154 : 86;
     const int  serverY = weServe ? 154 : 86;
     const int  targetX = (weServe == right) ? 52 : 120;
-    const bool golden  = s.isGoldenPoint(mView.goldenRule != 0);
+    const bool golden  = s.isGoldenPoint(mView.goldenRule);
 
     box(mRoot, golden ? 52 : targetX, weServe ? 62 : 123, golden ? 136 : 68, 55, pal.us);
     box(mRoot, 50, 60, 140, 3, pal.ink);
@@ -351,6 +379,43 @@ void PadelApp::drawCourt()
     const uint32_t mark = mView.court == CustomMessage::Court::WHITE ? DARK : GREY;
     hint(mRoot, R1_AT, mark);                                 // menu
     hint(mRoot, R2_AT, mark);                                 // undo
+}
+
+// "Who serves?": them at the top, us at the bottom, and a net that is clearly across.
+void PadelApp::drawServe()
+{
+    const Palette pal = paletteOf(mView.court);
+    lv_obj_set_style_bg_color(mRoot, lv_color_hex(pal.bg), 0);
+    const int choice = mServeChoice;
+    if (choice >= 0) {
+        box(mRoot, 53, choice == Padel::THEM ? 63 : 123, 134, 54, pal.us);
+    }
+    box(mRoot, 50, 60, 140, 3, pal.ink);
+    box(mRoot, 50, 177, 140, 3, pal.ink);
+    box(mRoot, 50, 62, 3, 116, pal.ink);
+    box(mRoot, 187, 62, 3, 116, pal.ink);
+    box(mRoot, 42, 116, 156, 8, pal.ink);                    // net and its posts
+    box(mRoot, 39, 111, 7, 18, pal.ink);
+    box(mRoot, 194, 111, 7, 18, pal.ink);
+
+    const int slide = choice < 0 && mFrame < 6 ? (6 - mFrame) * 8 : 0;
+    text(mRoot, 120, 89 - slide, "THEM", &mont_title, choice == Padel::THEM ? pal.serverDot : pal.ink);
+    text(mRoot, 120, 150 + slide, "US", &mont_title, choice == Padel::US ? pal.serverDot : pal.us);
+    chip(120, 38, "WHO SERVES?", pal.us, pal.serverDot);
+
+    // The ball crosses from one side to the other, then lands next to the team picked.
+    if (choice < 0) {
+        const int t    = mFrame % 24;
+        const int p    = t < 12 ? t : 24 - t;                // 0 (their side) to 12 (ours)
+        const int high = 6 - (p > 6 ? p - 6 : 6 - p);
+        ball(mRoot, 25, 89 + p * 61 / 12, 7 + high / 2, pal.ink, pal.bg);
+        hint(mRoot, L1_AT, pal.ink);
+        hint(mRoot, L2_AT, pal.us);
+    } else {
+        const int t    = mFrame - 5;
+        const int lift = mFrame < 10 ? 14 - t * t / 2 : 0;
+        ball(mRoot, 26, (choice == Padel::THEM ? 89 : 150) - (lift > 0 ? lift : 0), 11, pal.us, pal.bg);
+    }
 }
 
 void PadelApp::triangleCb(lv_event_t* e)
@@ -447,7 +512,7 @@ void PadelApp::drawGolden()
     stripes(0xFFAA00);
     text(mRoot, 120, 42, "40 - 40", &mont_title, BLACK);
     ball(mRoot, 120, bounce(106), 30, BLACK, YELLOW);
-    text(mRoot, 120, 165, "GOLDEN", &mont_title, BLACK);
+    text(mRoot, 120, 165, mView.goldenRule == Padel::STAR ? "STAR" : "GOLDEN", &mont_title, BLACK);
     text(mRoot, 120, 198, "POINT", &mont_title, BLACK);
 }
 

@@ -129,7 +129,7 @@ void Service::onAction(const CustomMessage::ActionMsg& msg)
 {
     switch (msg.action) {
         case Action::SETTINGS:
-            mGolden      = msg.golden ? 1 : 0;
+            mGolden      = msg.golden <= Padel::STAR ? msg.golden : Padel::GOLDEN;
             mFirstServer = msg.firstServer ? 1 : 0;
             mCourt       = msg.court;
             saveSettings();
@@ -139,7 +139,7 @@ void Service::onAction(const CustomMessage::ActionMsg& msg)
             if (mPhase != Phase::SETUP) {
                 return;
             }
-            mMatch.start(msg.golden != 0, msg.firstServer ? Padel::THEM : Padel::US);
+            mMatch.start(msg.golden <= Padel::STAR ? static_cast<Padel::Rule>(msg.golden) : Padel::GOLDEN, msg.firstServer ? Padel::THEM : Padel::US);
             if (!mRecorder.start(std::time(nullptr))) {
                 LOG_ERROR("Cannot create the activity file\n");
             }
@@ -232,7 +232,7 @@ void Service::publish()
     CustomMessage::View v;
     v.phase      = mPhase;
     v.score      = mMatch.state();
-    v.goldenRule = mPhase == Phase::SETUP ? mGolden : (mMatch.goldenRule() ? 1 : 0);
+    v.goldenRule = mPhase == Phase::SETUP ? mGolden : static_cast<uint8_t>(mMatch.rule());
     v.eventSeq   = mEventSeq;
     v.hr         = mShownHr;
     v.hrMax      = mHrMax;
@@ -277,7 +277,7 @@ void Service::loadSettings()
         return;                       // first launch: keep the defaults
     }
     if (file->read(reinterpret_cast<char*>(data), sizeof(data), read) && read == sizeof(data)) {
-        mGolden      = data[0] ? 1 : 0;
+        mGolden      = data[0] <= Padel::STAR ? data[0] : Padel::GOLDEN;
         mFirstServer = data[1] ? 1 : 0;
         mCourt       = static_cast<CustomMessage::Court>(data[2] % 3);
     }

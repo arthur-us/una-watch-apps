@@ -15,7 +15,7 @@ public:
     PadelApp();
 
 private:
-    enum class Overlay : uint8_t { NONE, GOLDEN, SIDES, GAME, MENU };
+    enum class Overlay : uint8_t { NONE, GOLDEN, SIDES, GAME, MENU, SERVE };
 
     bool customMessageHandler(SDK::MessageBase* msg) override;
     static void keyCb(lv_event_t* e);
@@ -29,6 +29,8 @@ private:
     void render();
     void drawSetup();
     void drawCourt();
+    void drawServe();
+    void openServe();
     void drawGolden();
     void drawSides();
     void drawGame();
@@ -51,6 +53,7 @@ private:
     uint8_t             mSetupRow = 0;
     uint8_t             mPage     = 0;      // summary: score, points, effort
     uint8_t             mMenuRow = 0;
+    int8_t              mServeChoice = -1;  // "who serves?": team picked, -1 while waiting
     uint8_t             mFrame   = 0;      // animation step of the alert
 
     // Triangles of the current screen, drawn by LVGL draw events (no canvas).
